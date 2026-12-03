@@ -2135,8 +2135,10 @@ public:
     if (buffer_size_ == 0)
       return end();
     if (first_row_is_header::value) {
-      const auto header_indices = header_indices_();
-      return RowIterator(buffer_, buffer_size_, header_indices.second  > 0 ? header_indices.second + 1 : 0);
+      const auto newline_pos = header_newline_();
+      if (newline_pos == buffer_size_)
+        return end();
+      return RowIterator(buffer_, buffer_size_, newline_pos + 1);
     } else {
       return RowIterator(buffer_, buffer_size_, 0);
     }
@@ -2145,33 +2147,22 @@ public:
   RowIterator end() const { return RowIterator(buffer_, buffer_size_, buffer_size_ + 1); }
 
 private:
-  // Returns {0, position of the header's unquoted terminating newline} (or
-  // {0, 0} if there is none). The second value is the raw newline position,
-  // not CRLF-trimmed, since begin() uses it as-is to find where data rows
-  // start; header()'s own Row span is trimmed independently.
-  std::pair<size_t, size_t> header_indices_() const {
-    size_t start = 0, end = 0;
-
-    const size_t newline_pos = detail::find_unquoted_newline(buffer_, start, buffer_size_, quote_character::value);
-    if (newline_pos < buffer_size_)
-      end = newline_pos;
-    return {start, end};
+  // The header ends at the first unquoted newline or at the end of the input.
+  size_t header_newline_() const {
+    if (buffer_size_ == 0)
+      return 0;
+    return detail::find_unquoted_newline(buffer_, 0, buffer_size_, quote_character::value);
   }
 
 public:
 
   Row header() const {
-    size_t start = 0, end = 0;
     Row result;
     result.buffer_ = buffer_;
-    result.start_ = start;
-    result.end_ = end;
-
-    const size_t newline_pos = detail::find_unquoted_newline(buffer_, start, buffer_size_, quote_character::value);
-    if (newline_pos < buffer_size_) {
-      end = detail::trim_trailing_cr(buffer_, start, newline_pos);
-      result.end_ = end;
-    }
+    const auto newline_pos = header_newline_();
+    result.end_ = newline_pos < buffer_size_
+                      ? detail::trim_trailing_cr(buffer_, 0, newline_pos)
+                      : buffer_size_;
     return result;
   }
 

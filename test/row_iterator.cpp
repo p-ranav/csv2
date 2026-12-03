@@ -100,6 +100,38 @@ TEST_CASE("Header skipping preserves row-position comparisons") {
   }
 }
 
+TEST_CASE("Header-only input exposes its columns without yielding a data row") {
+  const std::vector<std::string> headers = {"name,value", "\"first\r\nname\",value"};
+  const std::vector<std::string> endings = {"", "\n", "\r\n"};
+  for (const auto &header : headers) {
+    for (const auto &ending : endings) {
+      const auto input = header + ending;
+      CAPTURE(input);
+      HeaderReader reader;
+      REQUIRE(reader.parse(input));
+      std::string raw_header;
+      reader.header().read_raw_value(raw_header);
+      CHECK(raw_header == header);
+      CHECK(reader.cols() == 2);
+      CHECK(reader.begin() == reader.end());
+    }
+  }
+}
+
+TEST_CASE("A newline at offset zero ends an empty header") {
+  const std::string input = "\nname,value";
+  HeaderReader reader;
+  REQUIRE(reader.parse(input));
+  CHECK(reader.cols() == 0);
+  auto it = reader.begin();
+  REQUIRE(it != reader.end());
+  std::string row;
+  (*it).read_raw_value(row);
+  CHECK(row == "name,value");
+  ++it;
+  CHECK(it == reader.end());
+}
+
 TEST_CASE("Matching offsets in distinct CSV buffers do not compare equal") {
   const std::string first_input = "a,b\n";
   const std::string second_input = "a,b\n";
