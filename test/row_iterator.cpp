@@ -65,6 +65,48 @@ TEST_CASE("Row end comparisons are symmetric for each line-ending convention") {
   }
 }
 
+TEST_CASE("Rows can be skipped without being dereferenced") {
+  const std::string input = "\"one\ncontinued\",two\r\nthree,four";
+  DataReader reader;
+  REQUIRE(reader.parse(input));
+
+  auto second = reader.begin();
+  ++second;
+  REQUIRE(second != reader.end());
+  std::string row;
+  (*second).read_raw_value(row);
+  CHECK(row == "three,four");
+
+  auto end = reader.begin();
+  ++end;
+  ++end;
+  CHECK(end == reader.end());
+}
+
+TEST_CASE("Cells can be skipped without being dereferenced") {
+  const std::string input = "\"one,two\",three,";
+  DataReader reader;
+  REQUIRE(reader.parse(input));
+  const auto row = *reader.begin();
+
+  auto cell = row.begin();
+  const auto first = cell++;
+  std::string value;
+  (*cell).read_raw_value(value);
+  CHECK(value == "three");
+  CHECK(cell != first);
+
+  auto last = row.begin();
+  ++last;
+  ++last;
+  REQUIRE(last != row.end());
+  value.clear();
+  (*last).read_raw_value(value);
+  CHECK(value.empty());
+  ++last;
+  CHECK_FALSE(last != row.end());
+}
+
 TEST_CASE("Empty readers have equal begin and end iterators") {
   DataReader reader;
   CHECK(reader.begin() == reader.end());

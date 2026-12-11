@@ -1994,6 +1994,8 @@ public:
       }
 
       CellIterator &operator++() {
+        if (current_ == next_ && current_ <= end_)
+          (void)operator*();
         current_ = next_;
         return *this;
       }
@@ -2092,6 +2094,8 @@ public:
         : buffer_(buffer), buffer_size_(buffer_size), start_(start), end_(start_), next_(start_) {}
 
     RowIterator &operator++() {
+      if (start_ == next_ && start_ < buffer_size_)
+        (void)operator*();
       start_ = next_;
       end_ = start_;
       return *this;
