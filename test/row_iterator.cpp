@@ -125,3 +125,25 @@ TEST_CASE("Different extents of the same buffer identify distinct row ranges") {
   CHECK(short_reader.end() != full_reader.end());
 }
 #endif
+
+TEST_CASE("Ignoring empty lines works for both LF and CRLF records") {
+  for (const std::string eol : {"\n", "\r\n"}) {
+    const std::string data = eol + "first" + eol + eol + "last";
+    DataReader reader;
+    REQUIRE(reader.parse(data));
+    CHECK(reader.rows() == 4);
+    CHECK(reader.rows(true) == 2);
+
+    const std::string with_header = "name" + eol + data + eol + eol;
+    HeaderReader header_reader;
+    REQUIRE(header_reader.parse(with_header));
+    CHECK(header_reader.rows(true) == 2);
+  }
+}
+
+TEST_CASE("Ignoring empty lines preserves quoted newlines and empty fields") {
+  const std::string data = "\"first\n\nlast\",a\n\n\"\",b\n,\n";
+  DataReader reader;
+  REQUIRE(reader.parse(data));
+  CHECK(reader.rows(true) == 3);
+}
