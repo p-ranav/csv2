@@ -2183,19 +2183,19 @@ public:
     if (!buffer_ || buffer_size_ == 0)
       return result;
     
+    const auto empty_line = [this](size_t pos) {
+      return pos >= buffer_size_ || buffer_[pos] == '\r' || buffer_[pos] == '\n';
+    };
+
     // Count the first row if not header
-    if (not first_row_is_header::value
-        and (not ignore_empty_lines
-        or *(static_cast<const char*>(buffer_)) != '\r'))
+    if (not first_row_is_header::value and not (ignore_empty_lines and empty_line(0)))
       ++result;
 
     for (size_t pos = 0; pos < buffer_size_;) {
       const size_t newline_pos = detail::find_unquoted_newline(buffer_, pos, buffer_size_, quote_character::value);
       if (newline_pos >= buffer_size_)
         break;
-      if (not (ignore_empty_lines
-          and (newline_pos >= buffer_size_ - 1
-          or buffer_[newline_pos + 1] == '\r')))
+      if (not (ignore_empty_lines and empty_line(newline_pos + 1)))
         ++result;
       pos = newline_pos + 1;
     }
