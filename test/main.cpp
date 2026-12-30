@@ -608,3 +608,23 @@ TEST_CASE("Parse CSV string with CRLF line endings and no trailing newline" * te
   REQUIRE(rows == 3);
   REQUIRE(cells == expected_cells.size());
 }
+
+TEST_CASE("Parse quoted fields that contain only escaped quotes" * test_suite("Reader")) {
+  Reader<delimiter<','>, quote_character<'"'>, first_row_is_header<false>> csv;
+  const std::string buffer = "\"\"\"\",\"\"\"\"\"\",\"\"\"foo\"\"\",\"a\"\"\",\"\"";
+  REQUIRE(csv.parse(buffer));
+
+  // The enclosing quotes are kept and each escaped pair becomes one quote
+  const std::vector<std::string> expected_cells{"\"\"\"", "\"\"\"\"", "\"\"foo\"\"", "\"a\"\"", ""};
+
+  size_t cells{0};
+  for (auto row : csv) {
+    for (auto cell : row) {
+      std::string value;
+      cell.read_value(value);
+      REQUIRE(cells < expected_cells.size());
+      CHECK(value == expected_cells[cells++]);
+    }
+  }
+  REQUIRE(cells == expected_cells.size());
+}
