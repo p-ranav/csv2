@@ -1947,7 +1947,10 @@ public:
         result.clear();
         return;
       }
-      for (size_t i = 1; i < result.size(); ++i) {
+      // An opening quote is not the first half of an escaped pair, so pairs are
+      // matched from the character after it.
+      const bool quoted = !result.empty() && result[0] == quote_character::value;
+      for (size_t i = quoted ? 2 : 1; i < result.size(); ++i) {
         if (result[i] == quote_character::value && result[i - 1] == quote_character::value) {
           result.erase(i - 1, 1);
         }
