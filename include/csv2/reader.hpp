@@ -555,21 +555,22 @@ public:
     size_t result{0};
     if (!buffer_ || buffer_size_ == 0)
       return result;
-    
-    // Count the first row if not header
-    if (not first_row_is_header::value
-        and (not ignore_empty_lines
-        or *(static_cast<const char*>(buffer_)) != '\r'))
-      ++result;
 
-    for (size_t pos = 0; pos < buffer_size_;) {
-      const size_t newline_pos = detail::find_unquoted_newline(buffer_, pos, buffer_size_, quote_character::value);
-      if (newline_pos >= buffer_size_)
-        break;
-      if (not (ignore_empty_lines
-          and (newline_pos >= buffer_size_ - 1
-          or buffer_[newline_pos + 1] == '\r')))
+    bool first_row = true;
+    for (size_t pos = 0;;) {
+      const size_t newline_pos =
+          detail::find_unquoted_newline(buffer_, pos, buffer_size_, quote_character::value);
+      const size_t row_end = newline_pos < buffer_size_ ? newline_pos : buffer_size_;
+      const bool is_header = first_row && first_row_is_header::value;
+      // A CRLF blank line is just "\r" before the '\n'.
+      const bool is_empty = detail::trim_trailing_cr(buffer_, pos, row_end) == pos;
+      if (!is_header && !(ignore_empty_lines && is_empty))
         ++result;
+      first_row = false;
+      // A trailing newline terminates the last row; it does not start
+      // another one.
+      if (newline_pos >= buffer_size_ || newline_pos + 1 >= buffer_size_)
+        break;
       pos = newline_pos + 1;
     }
     return result;
