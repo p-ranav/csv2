@@ -2228,7 +2228,7 @@ public:
   Writer(Stream &stream) : stream_(stream) {}
 
   ~Writer() {
-    stream_.close();
+    close(stream_, 0);
   }
 
   template <typename Container> void write_row(Container &&row) {
@@ -2251,6 +2251,12 @@ public:
   }
 
 private:
+  template <typename T> static auto close(T &stream, int) -> decltype(stream.close(), void()) {
+    stream.close();
+  }
+
+  template <typename T> static void close(T &, ...) {}
+
   void write_field(const std::string &field) {
     if (field.find(delimiter::value) == std::string::npos &&
         field.find_first_of("\"\r\n") == std::string::npos) {

@@ -16,6 +16,11 @@ struct BufferStream : std::ostringstream {
   void close() {}
 };
 
+struct CloseableStream : std::ostringstream {
+  bool closed = false;
+  void close() { closed = true; }
+};
+
 template <char Delimiter = ','>
 std::string write(const std::vector<std::string> &row) {
   BufferStream stream;
@@ -24,6 +29,24 @@ std::string write(const std::vector<std::string> &row) {
   return stream.str();
 }
 } // namespace
+
+TEST_CASE("Writer supports std::ostringstream" * doctest::test_suite("Writer")) {
+  std::ostringstream stream;
+  {
+    csv2::Writer<csv2::delimiter<','>, std::ostringstream> writer(stream);
+    writer.write_row(std::vector<std::string>{"a,b", "c"});
+  }
+  CHECK(stream.str() == "\"a,b\",c\n");
+}
+
+TEST_CASE("Writer closes closeable streams" * doctest::test_suite("Writer")) {
+  CloseableStream stream;
+  {
+    csv2::Writer<csv2::delimiter<','>, CloseableStream> writer(stream);
+    CHECK_FALSE(stream.closed);
+  }
+  CHECK(stream.closed);
+}
 
 TEST_CASE("Writer preserves ordinary fields" * doctest::test_suite("Writer")) {
   CHECK(write({"a", "b", "c"}) == "a,b,c\n");
