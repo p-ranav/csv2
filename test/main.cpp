@@ -608,3 +608,36 @@ TEST_CASE("Parse CSV string with CRLF line endings and no trailing newline" * te
   REQUIRE(rows == 3);
   REQUIRE(cells == expected_cells.size());
 }
+
+TEST_CASE("Reader::rows does not count a trailing newline as an extra row" *
+          test_suite("Reader")) {
+  {
+    Reader<delimiter<','>, quote_character<'"'>, first_row_is_header<true>> csv;
+    const std::string buffer = "h\na\n";
+    csv.parse(buffer);
+    REQUIRE(csv.rows() == 1);
+    REQUIRE(csv.rows(true) == 1);
+  }
+  {
+    Reader<delimiter<','>, quote_character<'"'>, first_row_is_header<false>> csv;
+    const std::string buffer = "a\r\nb\r\n";
+    csv.parse(buffer);
+    REQUIRE(csv.rows() == 2);
+    REQUIRE(csv.rows(true) == 2);
+  }
+  {
+    // A blank line before the final newline is still a row unless ignored.
+    Reader<delimiter<','>, quote_character<'"'>, first_row_is_header<false>> csv;
+    const std::string buffer = "a\n\n";
+    csv.parse(buffer);
+    REQUIRE(csv.rows() == 2);
+    REQUIRE(csv.rows(true) == 1);
+  }
+  {
+    Reader<delimiter<','>, quote_character<'"'>, first_row_is_header<true>> csv;
+    const std::string buffer = "h\n";
+    csv.parse(buffer);
+    REQUIRE(csv.rows() == 0);
+    REQUIRE(csv.rows(true) == 0);
+  }
+}
